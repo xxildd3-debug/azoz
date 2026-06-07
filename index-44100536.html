@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student System</title>
+</head>
+<body>
+
+<h2>Add Student</h2>
+<input id="name" placeholder="Name">
+<input id="email" placeholder="Email">
+<input id="course" placeholder="Course">
+<button onclick="addStudent()">Save</button>
+
+<h2>Student List</h2>
+<ul id="list"></ul>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<script>
+const client = supabase.createClient(
+  "https://khwooyzkytpdtceacgfl.supabase.co",
+  "sb_publishable_dlNXmKZJ3cGp5kXfDM6Jbg_eFq4adcq"
+);
+
+let currentId = null;
+
+async function addStudent() {
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+  const course = document.getElementById("course").value;
+
+  if (currentId) {
+    const { error } = await client.from("students")
+      .update({ name, email, course })
+      .eq("id", currentId);
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    currentId = null;
+  } else {
+    const { error } = await client.from("students").insert([
+      { name, email, course }
+    ]);
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+  }
+
+  clearInputs();
+  loadStudents();
+}
+
+async function loadStudents() {
+  const { data, error } = await client.from("students").select("*");
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach(s => {
+    const li = document.createElement("li");
+
+    li.innerHTML =
+      s.name + " - " + s.course +
+      " <button onclick='editStudent(" + s.id + ", \"" + s.name + "\", \"" + s.email + "\", \"" + s.course + "\")'>Edit</button>" +
+      " <button onclick='deleteStudent(" + s.id + ")'>Delete</button>";
+
+    list.appendChild(li);
+  });
+}
+
+async function deleteStudent(id) {
+  const { error } = await client.from("students")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  loadStudents();
+}
+
+function editStudent(id, name, email, course) {
+  document.getElementById("name").value = name;
+  document.getElementById("email").value = email;
+  document.getElementById("course").value = course;
+
+  currentId = id;
+}
+function clearInputs() {
+  document.getElementById("name").value = "";
+  document.getElementById("email").value = "";
+  document.getElementById("course").value = "";
+}
+loadStudents();
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
